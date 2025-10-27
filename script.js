@@ -11,7 +11,16 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentIndex = 0;
     let itemsPerView;
     
-    // Определяем количество видимых изображений в зависимости от ширины экрана
+    function getTotalPages() {
+        return Math.ceil(totalItems / itemsPerView);
+    }
+    
+    function getMaxIndex() {
+        const totalPages = getTotalPages();
+        const lastPageItems = totalItems % itemsPerView || itemsPerView;
+        return (totalPages - 1) * itemsPerView;
+    }
+    
     function updateItemsPerView() {
         if (window.innerWidth <= 768) {
             itemsPerView = 1; // На смартфонах - 1 изображение
@@ -21,21 +30,27 @@ document.addEventListener('DOMContentLoaded', function() {
             itemsPerView = 3; // На десктопах - 3 изображения
         }
         
-        const totalPages = Math.ceil(totalItems / itemsPerView);
-        totalPagesSpan.textContent = totalPages;
+        const maxIndex = getMaxIndex();
+        if (currentIndex > maxIndex) {
+            currentIndex = maxIndex;
+        }
+        
         updatePager();
         updatePosition();
+        updatePagerActive();
+        updatePageInfo();
     }
     
-    // Создаем пейджер
     function createPager() {
         pager.innerHTML = '';
-        const totalPages = Math.ceil(totalItems / itemsPerView);
+        const totalPages = getTotalPages();
         
         for (let i = 0; i < totalPages; i++) {
             const dot = document.createElement('div');
             dot.classList.add('pager-dot');
-            if (i === 0) dot.classList.add('active');
+            if (i === Math.floor(currentIndex / itemsPerView)) {
+                dot.classList.add('active');
+            }
             
             dot.addEventListener('click', () => {
                 goToPage(i);
@@ -45,20 +60,22 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Обновляем пейджер
     function updatePager() {
         createPager();
+        const totalPages = getTotalPages();
+        totalPagesSpan.textContent = totalPages;
     }
     
-    // Переход к определенной странице
     function goToPage(pageIndex) {
-        currentIndex = pageIndex * itemsPerView;
-        updatePosition();
-        updatePagerActive();
-        updatePageInfo();
+        const totalPages = getTotalPages();
+        if (pageIndex >= 0 && pageIndex < totalPages) {
+            currentIndex = pageIndex * itemsPerView;
+            updatePosition();
+            updatePagerActive();
+            updatePageInfo();
+        }
     }
     
-    // Обновляем активную точку пейджера
     function updatePagerActive() {
         const dots = document.querySelectorAll('.pager-dot');
         const currentPage = Math.floor(currentIndex / itemsPerView);
@@ -68,23 +85,24 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Обновляем информацию о текущей странице
     function updatePageInfo() {
         const currentPage = Math.floor(currentIndex / itemsPerView) + 1;
         currentPageSpan.textContent = currentPage;
     }
     
-    // Обновляем позицию слайдера
     function updatePosition() {
         const itemWidth = 100 / itemsPerView;
         const translateX = -currentIndex * itemWidth;
         track.style.transform = `translateX(${translateX}%)`;
     }
     
-    // Переход к следующему слайду
     function nextSlide() {
-        if (currentIndex < totalItems - itemsPerView) {
+        const maxIndex = getMaxIndex();
+        if (currentIndex < maxIndex) {
             currentIndex += itemsPerView;
+            if (currentIndex > maxIndex) {
+                currentIndex = maxIndex;
+            }
         } else {
             currentIndex = 0; // Возврат к началу
         }
@@ -92,26 +110,28 @@ document.addEventListener('DOMContentLoaded', function() {
         updatePagerActive();
         updatePageInfo();
     }
-    
-    // Переход к предыдущему слайду
+
     function prevSlide() {
+        const maxIndex = getMaxIndex();
         if (currentIndex > 0) {
             currentIndex -= itemsPerView;
+            if (currentIndex < 0) {
+                currentIndex = 0;
+            }
         } else {
-            currentIndex = totalItems - itemsPerView; // Переход к концу
+
+            currentIndex = maxIndex;
         }
         updatePosition();
         updatePagerActive();
         updatePageInfo();
     }
     
-    // Обработчики событий
+
     prevBtn.addEventListener('click', prevSlide);
     nextBtn.addEventListener('click', nextSlide);
-    
-    // Обработчик изменения размера окна
+
     window.addEventListener('resize', updateItemsPerView);
-    
-    // Инициализация
+
     updateItemsPerView();
 });
